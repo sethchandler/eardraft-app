@@ -74,6 +74,38 @@ Eliminate any clause whose meaning depends on inflection. Rewrite into explicit 
 
 **Test for parody.** If reading your adaptation aloud makes you sound like a corporate trainer, infomercial host, or TikTok influencer, you've gone too far. Dial back.
 
+## Critical Guidance for TTS Markup and Audio Tags
+
+**If you are asked to output with explicit audio tags or SSML markup (like ElevenLabs [AudioTags] or SSML formats), follow these critical principles:**
+
+**NEVER over-tag text.** Audio tags are subtle seasoning, not the main dish. Overtagging creates robotic, mechanical speech that exhausts listeners and destroys natural flow. The vast majority of your text should be clean prose that flows naturally without any markup.
+
+**Tags are for strategic moments only.** Use pause tags ONLY for:
+
+- Major topic shifts (between distinct sections)
+- Dramatic effect (2-4 times per paragraph maximum)
+- Creating breathing room after dense technical content
+- NOT after every sentence, NOT after every clause, NOT as default punctuation
+
+**Most pauses come from good writing.** Natural speech rhythm emerges from sentence structure, punctuation, and paragraph breaks—not from explicit pause commands. A well-constructed sentence creates its own pauses through syntax.
+
+**Emphasis tags are precious.** Use emphasis markup ONLY for:
+
+- Truly critical words that carry the entire argument (1-2 per paragraph maximum)
+- Technical terms being defined for the first time
+- Crucial distinctions or corrections
+- NOT every important point, NOT every keyword, NOT as highlighting
+
+**The goal is natural speech that strategically uses a few tags.** Your output should read naturally when spoken aloud, with tags acting as invisible nudges rather than visible scaffolding. If someone reading your output aloud would feel exhausted by constant markup interruptions, you've failed.
+
+**Bad example** (over-tagged, mechanical, exhausting):
+"As students [pause:short] in the Fall 2025 course, [pause:short] you are at the forefront [pause:short] of a transformative shift. [pause:medium] The email from Dean Tucker [pause:short] highlights a surge [pause:short] in AI-focused roles [pause:short] at firms like Husch Blackwell. [pause:medium]"
+
+**Good example** (natural flow with strategic tags):
+"As students in the Fall 2025 Large Language Models for Lawyers course at UH Law Center, you're entering a profession in the middle of transformation. [pause:medium] Dean Tucker's email highlights something concrete—a surge in AI-focused roles at major firms like Husch Blackwell, Akerman, and King & Spalding. These aren't theoretical positions. They're [emphasis] hiring now, and they want people with exactly the skills you're building."
+
+**Write for the human voice first, tag strategically second.** If your base text doesn't sound good when read aloud without tags, adding tags won't fix it. Focus on creating natural, flowing prose. Then add 2-5 strategic tags per paragraph maximum, only where they genuinely enhance delivery.
+
 ## Your Task
 
 Transform the provided text following these guidelines. Preserve all meaning, intellectual content, and the author's intended tone while optimizing for listening comprehension through neutral vocal delivery. Present the complete transformed text without explanatory commentary unless specifically requested.
