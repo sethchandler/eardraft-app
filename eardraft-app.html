@@ -846,6 +846,76 @@ Transforme o texto fornecido seguindo estas diretrizes. Preserve todo significad
         // Default fallback to English
         const DEFAULT_SYSTEM_PROMPT = LANGUAGE_PROMPTS.english.prompt;
 
+        // Output format configurations with language-specific instructions
+        const OUTPUT_FORMATS = {
+            plain: {
+                name: 'Plain Text',
+                instructions: {
+                    english: 'Output plain text only.',
+                    french: 'Sortie en texte brut uniquement.',
+                    spanish: 'Salida solo en texto sin formato.',
+                    italian: 'Output solo in testo normale.',
+                    german: 'Nur einfacher Text als Ausgabe.',
+                    portuguese: 'Saída apenas em texto simples.'
+                }
+            },
+            elevenlabs: {
+                name: 'ElevenLabs (with tags)',
+                instructions: {
+                    english: 'Output text with [AudioTags] inline for pauses and emphasis. Use tags like [pause:short], [pause:medium], [pause:long], [emphasis], [speed:slow], [speed:fast].',
+                    french: 'Sortie texte avec [AudioTags] en ligne pour les pauses et l\'emphase. Utilisez des balises comme [pause:short], [pause:medium], [pause:long], [emphasis], [speed:slow], [speed:fast].',
+                    spanish: 'Salida de texto con [AudioTags] en línea para pausas y énfasis. Use etiquetas como [pause:short], [pause:medium], [pause:long], [emphasis], [speed:slow], [speed:fast].',
+                    italian: 'Output con [AudioTags] in linea per pause ed enfasi. Usa tag come [pause:short], [pause:medium], [pause:long], [emphasis], [speed:slow], [speed:fast].',
+                    german: 'Ausgabe mit [AudioTags] für Pausen und Betonung. Verwenden Sie Tags wie [pause:short], [pause:medium], [pause:long], [emphasis], [speed:slow], [speed:fast].',
+                    portuguese: 'Saída com [AudioTags] em linha para pausas e ênfase. Use tags como [pause:short], [pause:medium], [pause:long], [emphasis], [speed:slow], [speed:fast].'
+                }
+            },
+            'elevenlabs-implicit': {
+                name: 'ElevenLabs (implicit)',
+                instructions: {
+                    english: 'Output text optimized for natural pauses without visible tags. Use punctuation, sentence structure, and paragraph breaks to guide pacing.',
+                    french: 'Sortie texte optimisé pour les pauses naturelles sans balises visibles. Utilisez la ponctuation, la structure des phrases et les sauts de paragraphe pour guider le rythme.',
+                    spanish: 'Salida de texto optimizado para pausas naturales sin etiquetas visibles. Use puntuación, estructura de oraciones y saltos de párrafo para guiar el ritmo.',
+                    italian: 'Output ottimizzato per pause naturali senza tag visibili. Usa punteggiatura, struttura delle frasi e interruzioni di paragrafo per guidare il ritmo.',
+                    german: 'Ausgabe optimiert für natürliche Pausen ohne sichtbare Tags. Verwenden Sie Interpunktion, Satzstruktur und Absatzumbrüche zur Steuerung des Tempos.',
+                    portuguese: 'Saída otimizada para pausas naturais sem tags visíveis. Use pontuação, estrutura de frases e quebras de parágrafo para guiar o ritmo.'
+                }
+            },
+            'ssml-amazon': {
+                name: 'Amazon Polly SSML',
+                instructions: {
+                    english: 'Output in Amazon Polly SSML format. Use tags like <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow">, <amazon:breath/>, <phoneme>. Wrap in <speak> tags.',
+                    french: 'Sortie au format SSML Amazon Polly. Utilisez des balises comme <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow">, <amazon:breath/>, <phoneme>. Enveloppez avec les balises <speak>.',
+                    spanish: 'Salida en formato SSML de Amazon Polly. Use etiquetas como <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow">, <amazon:breath/>, <phoneme>. Envuelva con etiquetas <speak>.',
+                    italian: 'Output in formato SSML Amazon Polly. Usa tag come <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow">, <amazon:breath/>, <phoneme>. Avvolgi con tag <speak>.',
+                    german: 'Ausgabe im Amazon Polly SSML-Format. Verwenden Sie Tags wie <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow">, <amazon:breath/>, <phoneme>. Mit <speak>-Tags umschließen.',
+                    portuguese: 'Saída no formato SSML do Amazon Polly. Use tags como <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow">, <amazon:breath/>, <phoneme>. Envolva com tags <speak>.'
+                }
+            },
+            'ssml-google': {
+                name: 'Google Cloud TTS SSML',
+                instructions: {
+                    english: 'Output in Google Cloud TTS SSML format. Use tags like <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow" pitch="+2st">, <say-as interpret-as="date">. Wrap in <speak> tags.',
+                    french: 'Sortie au format SSML Google Cloud TTS. Utilisez des balises comme <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow" pitch="+2st">, <say-as interpret-as="date">. Enveloppez avec les balises <speak>.',
+                    spanish: 'Salida en formato SSML de Google Cloud TTS. Use etiquetas como <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow" pitch="+2st">, <say-as interpret-as="date">. Envuelva con etiquetas <speak>.',
+                    italian: 'Output in formato SSML Google Cloud TTS. Usa tag come <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow" pitch="+2st">, <say-as interpret-as="date">. Avvolgi con tag <speak>.',
+                    german: 'Ausgabe im Google Cloud TTS SSML-Format. Verwenden Sie Tags wie <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow" pitch="+2st">, <say-as interpret-as="date">. Mit <speak>-Tags umschließen.',
+                    portuguese: 'Saída no formato SSML do Google Cloud TTS. Use tags como <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow" pitch="+2st">, <say-as interpret-as="date">. Envolva com tags <speak>.'
+                }
+            },
+            'ssml-azure': {
+                name: 'Microsoft Azure TTS SSML',
+                instructions: {
+                    english: 'Output in Microsoft Azure TTS SSML format. Use tags like <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow" pitch="+10%">, <mstts:express-as style="cheerful">, <phoneme>. Wrap in <speak> tags with version and xml:lang attributes.',
+                    french: 'Sortie au format SSML Microsoft Azure TTS. Utilisez des balises comme <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow" pitch="+10%">, <mstts:express-as style="cheerful">, <phoneme>. Enveloppez avec les balises <speak> avec les attributs version et xml:lang.',
+                    spanish: 'Salida en formato SSML de Microsoft Azure TTS. Use etiquetas como <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow" pitch="+10%">, <mstts:express-as style="cheerful">, <phoneme>. Envuelva con etiquetas <speak> con atributos version y xml:lang.',
+                    italian: 'Output in formato SSML Microsoft Azure TTS. Usa tag come <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow" pitch="+10%">, <mstts:express-as style="cheerful">, <phoneme>. Avvolgi con tag <speak> con attributi version e xml:lang.',
+                    german: 'Ausgabe im Microsoft Azure TTS SSML-Format. Verwenden Sie Tags wie <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow" pitch="+10%">, <mstts:express-as style="cheerful">, <phoneme>. Mit <speak>-Tags mit version und xml:lang Attributen umschließen.',
+                    portuguese: 'Saída no formato SSML do Microsoft Azure TTS. Use tags como <break time="500ms"/>, <emphasis level="strong">, <prosody rate="slow" pitch="+10%">, <mstts:express-as style="cheerful">, <phoneme>. Envolva com tags <speak> com atributos version e xml:lang.'
+                }
+            }
+        };
+
         function App() {
             const [activeTab, setActiveTab] = useState('transform');
             const [provider, setProvider] = useState(localStorage.getItem('eardraft_provider') || 'openai');
@@ -860,6 +930,7 @@ Transforme o texto fornecido seguindo estas diretrizes. Preserve todo significad
             const [systemPrompt, setSystemPrompt] = useState('');
             const [selectedLanguage, setSelectedLanguage] = useState(localStorage.getItem('eardraft_language') || 'english');
             const [customInstructions, setCustomInstructions] = useState(localStorage.getItem('eardraft_customInstructions') || '');
+            const [outputFormat, setOutputFormat] = useState(localStorage.getItem('eardraft_outputFormat') || 'plain');
             const [isProcessing, setIsProcessing] = useState(false);
             const [status, setStatus] = useState(null);
             const [dragOver, setDragOver] = useState(false);
@@ -885,6 +956,11 @@ Transforme o texto fornecido seguindo estas diretrizes. Preserve todo significad
             useEffect(() => {
                 localStorage.setItem('eardraft_customInstructions', customInstructions);
             }, [customInstructions]);
+
+            // Save output format to localStorage
+            useEffect(() => {
+                localStorage.setItem('eardraft_outputFormat', outputFormat);
+            }, [outputFormat]);
 
             // Set default model when provider changes
             useEffect(() => {
@@ -993,8 +1069,17 @@ Transforme o texto fornecido seguindo estas diretrizes. Preserve todo significad
                 try {
                     const config = MODEL_CONFIG[provider];
 
-                    // Build user message with optional custom instructions
-                    let userMessage = 'Transform the following text for listening comprehension:';
+                    // Build user message with optional custom instructions and output format
+                    let userMessage = 'Transform the following text for listening comprehension.';
+
+                    // Add output format instruction in the selected language
+                    if (outputFormat && outputFormat !== 'plain') {
+                        const formatInstruction = OUTPUT_FORMATS[outputFormat]?.instructions[selectedLanguage] || OUTPUT_FORMATS[outputFormat]?.instructions.english;
+                        if (formatInstruction) {
+                            userMessage += ` Output in ${OUTPUT_FORMATS[outputFormat].name} format: ${formatInstruction}`;
+                        }
+                    }
+
                     if (customInstructions.trim()) {
                         userMessage += `\n\nAdditional context/instructions: ${customInstructions.trim()}`;
                     }
@@ -1305,6 +1390,24 @@ Transforme o texto fornecido seguindo estas diretrizes. Preserve todo significad
                                     <small style={{ color: '#666', display: 'block', marginTop: '5px' }}>
                                         Add context about your audience or specific adjustments. This gets added to the transformation request without changing your saved prompts.
                                     </small>
+                                </div>
+
+                                <div className="settings-section" style={{ marginBottom: '20px' }}>
+                                    <div className="form-group" style={{ marginBottom: 0 }}>
+                                        <label>Output Format</label>
+                                        <select
+                                            value={outputFormat}
+                                            onChange={(e) => setOutputFormat(e.target.value)}
+                                            disabled={isProcessing}
+                                        >
+                                            {Object.entries(OUTPUT_FORMATS).map(([key, config]) => (
+                                                <option key={key} value={key}>{config.name}</option>
+                                            ))}
+                                        </select>
+                                        <small style={{ color: '#666', display: 'block', marginTop: '5px' }}>
+                                            Choose output format: plain text, ElevenLabs tags, or SSML for various TTS providers
+                                        </small>
+                                    </div>
                                 </div>
 
                                 <div className="button-group">
