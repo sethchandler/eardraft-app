@@ -859,6 +859,7 @@ Transforme o texto fornecido seguindo estas diretrizes. Preserve todo significad
             const [outputText, setOutputText] = useState('');
             const [systemPrompt, setSystemPrompt] = useState('');
             const [selectedLanguage, setSelectedLanguage] = useState(localStorage.getItem('eardraft_language') || 'english');
+            const [customInstructions, setCustomInstructions] = useState(localStorage.getItem('eardraft_customInstructions') || '');
             const [isProcessing, setIsProcessing] = useState(false);
             const [status, setStatus] = useState(null);
             const [dragOver, setDragOver] = useState(false);
@@ -879,6 +880,11 @@ Transforme o texto fornecido seguindo estas diretrizes. Preserve todo significad
             useEffect(() => {
                 localStorage.setItem('eardraft_language', selectedLanguage);
             }, [selectedLanguage]);
+
+            // Save custom instructions to localStorage
+            useEffect(() => {
+                localStorage.setItem('eardraft_customInstructions', customInstructions);
+            }, [customInstructions]);
 
             // Set default model when provider changes
             useEffect(() => {
@@ -969,7 +975,7 @@ Transforme o texto fornecido seguindo estas diretrizes. Preserve todo significad
 
             const transformText = async () => {
                 const currentApiKey = apiKeys[provider];
-                
+
                 if (!currentApiKey) {
                     setStatus({ type: 'error', message: `Please enter your ${MODEL_CONFIG[provider].name} API key` });
                     return;
@@ -986,7 +992,14 @@ Transforme o texto fornecido seguindo estas diretrizes. Preserve todo significad
 
                 try {
                     const config = MODEL_CONFIG[provider];
-                    
+
+                    // Build user message with optional custom instructions
+                    let userMessage = 'Transform the following text for listening comprehension:';
+                    if (customInstructions.trim()) {
+                        userMessage += `\n\nAdditional context/instructions: ${customInstructions.trim()}`;
+                    }
+                    userMessage += `\n\n${inputText}`;
+
                     if (provider === 'anthropic') {
                         const response = await fetch(config.apiUrl, {
                             method: 'POST',
@@ -1001,7 +1014,7 @@ Transforme o texto fornecido seguindo estas diretrizes. Preserve todo significad
                                 system: systemPrompt,
                                 messages: [{
                                     role: 'user',
-                                    content: `Transform the following text for listening comprehension:\n\n${inputText}`
+                                    content: userMessage
                                 }]
                             })
                         });
@@ -1025,7 +1038,7 @@ Transforme o texto fornecido seguindo estas diretrizes. Preserve todo significad
                             body: JSON.stringify({
                                 contents: [{
                                     parts: [{
-                                        text: `${systemPrompt}\n\nTransform the following text for listening comprehension:\n\n${inputText}`
+                                        text: `${systemPrompt}\n\n${userMessage}`
                                     }]
                                 }],
                                 generationConfig: {
@@ -1059,7 +1072,7 @@ Transforme o texto fornecido seguindo estas diretrizes. Preserve todo significad
                                 max_tokens: 16000,
                                 messages: [
                                     { role: 'system', content: systemPrompt },
-                                    { role: 'user', content: `Transform the following text for listening comprehension:\n\n${inputText}` }
+                                    { role: 'user', content: userMessage }
                                 ]
                             })
                         });
@@ -1277,6 +1290,21 @@ Transforme o texto fornecido seguindo estas diretrizes. Preserve todo significad
                                         onChange={(e) => setInputText(e.target.value)}
                                         placeholder="Paste or type your text here..."
                                     />
+                                </div>
+
+                                <div className="text-area-container">
+                                    <label style={{ display: 'block', marginBottom: '10px', fontWeight: '600' }}>
+                                        Custom Instructions (Optional)
+                                    </label>
+                                    <textarea
+                                        value={customInstructions}
+                                        onChange={(e) => setCustomInstructions(e.target.value)}
+                                        placeholder="E.g., 'Assume the audience is 12 years old' or 'Audience is nervous about this topic' or 'Keep it very conversational'"
+                                        style={{ minHeight: '80px' }}
+                                    />
+                                    <small style={{ color: '#666', display: 'block', marginTop: '5px' }}>
+                                        Add context about your audience or specific adjustments. This gets added to the transformation request without changing your saved prompts.
+                                    </small>
                                 </div>
 
                                 <div className="button-group">
