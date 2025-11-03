@@ -485,11 +485,12 @@ Transform the provided text following these guidelines. Preserve all meaning and
             const [showInstructions, setShowInstructions] = useState(false);
             const [inputText, setInputText] = useState('');
             const [outputText, setOutputText] = useState('');
-            const [systemPrompt, setSystemPrompt] = useState(DEFAULT_SYSTEM_PROMPT);
+            const [systemPrompt, setSystemPrompt] = useState('');
             const [isProcessing, setIsProcessing] = useState(false);
             const [status, setStatus] = useState(null);
             const [dragOver, setDragOver] = useState(false);
             const fileInputRef = useRef(null);
+            const promptFileInputRef = useRef(null);
 
             // Save provider to localStorage
             useEffect(() => {
@@ -508,17 +509,27 @@ Transform the provided text following these guidelines. Preserve all meaning and
                 }
             }, [provider]);
 
-            // Load system prompt from external file (if hosted with the HTML)
+            // Load system prompt from external file on startup
             useEffect(() => {
                 fetch('eardraft-prompt.md')
-                    .then(response => response.text())
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Failed to load prompt file');
+                        }
+                        return response.text();
+                    })
                     .then(text => {
                         if (text && text.trim()) {
                             setSystemPrompt(text);
+                            setStatus({ type: 'success', message: 'Loaded system prompt from eardraft-prompt.md' });
+                        } else {
+                            throw new Error('Prompt file is empty');
                         }
                     })
-                    .catch(() => {
-                        console.log('Using embedded system prompt');
+                    .catch((error) => {
+                        console.log('Failed to load eardraft-prompt.md, using embedded default:', error.message);
+                        setSystemPrompt(DEFAULT_SYSTEM_PROMPT);
+                        setStatus({ type: 'info', message: 'Using default embedded system prompt' });
                     });
             }, []);
 
@@ -711,6 +722,31 @@ Transform the provided text following these guidelines. Preserve all meaning and
             const resetPrompt = () => {
                 setSystemPrompt(DEFAULT_SYSTEM_PROMPT);
                 setStatus({ type: 'info', message: 'System prompt reset to default' });
+            };
+
+            const savePromptToFile = () => {
+                const blob = new Blob([systemPrompt], { type: 'text/markdown' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'eardraft-prompt.md';
+                a.click();
+                URL.revokeObjectURL(url);
+                setStatus({ type: 'success', message: 'Prompt saved to eardraft-prompt.md' });
+            };
+
+            const loadPromptFromFile = async (file) => {
+                try {
+                    const text = await file.text();
+                    if (text && text.trim()) {
+                        setSystemPrompt(text);
+                        setStatus({ type: 'success', message: `Loaded prompt from ${file.name}` });
+                    } else {
+                        setStatus({ type: 'error', message: 'Selected file is empty' });
+                    }
+                } catch (error) {
+                    setStatus({ type: 'error', message: `Error loading file: ${error.message}` });
+                }
             };
 
             const updateApiKey = (value) => {
@@ -911,10 +947,10 @@ Transform the provided text following these guidelines. Preserve all meaning and
                                     <strong>Customize the Transformation</strong>
                                     <p style={{ marginTop: '5px' }}>
                                         Edit the system prompt below to customize how EarDraft transforms your text.
-                                        Changes are saved automatically and will be used for all future transformations.
+                                        On startup, the app loads from eardraft-prompt.md (if available), otherwise uses the embedded default.
                                     </p>
                                 </div>
-                                
+
                                 <div className="form-group">
                                     <label>System Prompt</label>
                                     <textarea
@@ -925,11 +961,34 @@ Transform the provided text following these guidelines. Preserve all meaning and
                                 </div>
 
                                 <div className="button-group">
-                                    <button 
+                                    <button
+                                        className="button"
+                                        onClick={savePromptToFile}
+                                    >
+                                        💾 Save Prompt to File
+                                    </button>
+                                    <input
+                                        ref={promptFileInputRef}
+                                        type="file"
+                                        accept=".txt,.md"
+                                        onChange={(e) => {
+                                            if (e.target.files[0]) {
+                                                loadPromptFromFile(e.target.files[0]);
+                                            }
+                                        }}
+                                        style={{ display: 'none' }}
+                                    />
+                                    <button
+                                        className="button"
+                                        onClick={() => promptFileInputRef.current.click()}
+                                    >
+                                        📂 Load Prompt from File
+                                    </button>
+                                    <button
                                         className="button button-secondary"
                                         onClick={resetPrompt}
                                     >
-                                        Reset to Default
+                                        🔄 Reset to Default
                                     </button>
                                 </div>
                             </div>
