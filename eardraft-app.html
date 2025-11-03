@@ -1035,29 +1035,31 @@ Transforme o texto fornecido seguindo estas diretrizes. Preserve todo significad
                 }
             }, [provider]);
 
-            // Load system prompt from external file on startup
+            // Load system prompt from external file based on selected language
             useEffect(() => {
-                fetch('eardraft-prompt.md')
+                const promptFile = `prompts/${selectedLanguage}.md`;
+                fetch(promptFile)
                     .then(response => {
                         if (!response.ok) {
-                            throw new Error('Failed to load prompt file');
+                            throw new Error(`Failed to load ${promptFile}`);
                         }
                         return response.text();
                     })
                     .then(text => {
                         if (text && text.trim()) {
                             setSystemPrompt(text);
-                            setStatus({ type: 'success', message: 'Loaded system prompt from eardraft-prompt.md' });
+                            setStatus({ type: 'success', message: `Loaded prompt from ${promptFile}` });
                         } else {
                             throw new Error('Prompt file is empty');
                         }
                     })
                     .catch((error) => {
-                        console.log('Failed to load eardraft-prompt.md, using embedded default:', error.message);
-                        setSystemPrompt(DEFAULT_SYSTEM_PROMPT);
-                        setStatus({ type: 'info', message: 'Using default embedded system prompt' });
+                        console.log(`Failed to load ${promptFile}, using embedded default:`, error.message);
+                        const fallbackPrompt = LANGUAGE_PROMPTS[selectedLanguage]?.prompt || DEFAULT_SYSTEM_PROMPT;
+                        setSystemPrompt(fallbackPrompt);
+                        setStatus({ type: 'info', message: `Using embedded ${selectedLanguage} prompt` });
                     });
-            }, []);
+            }, [selectedLanguage]);
 
             const handleFileUpload = async (file) => {
                 setStatus({ type: 'info', message: 'Reading file...' });
@@ -1269,8 +1271,8 @@ Transforme o texto fornecido seguindo estas diretrizes. Preserve todo significad
 
             const handleLanguageChange = (language) => {
                 setSelectedLanguage(language);
-                setSystemPrompt(LANGUAGE_PROMPTS[language].prompt);
-                setStatus({ type: 'success', message: `Switched to ${LANGUAGE_PROMPTS[language].name} prompt` });
+                localStorage.setItem('eardraft_language', language);
+                // The useEffect will handle fetching the new prompt file
             };
 
             const savePromptToFile = () => {
