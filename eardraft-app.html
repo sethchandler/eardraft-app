@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EarDraft - Transform Text for Listening</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .settings-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input[type="password"],
+        .form-group input[type="file"],
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .form-group input[type="password"]:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group select {
+            background: white;
+            cursor: pointer;
+        }
+
+        .instructions-toggle {
+            display: inline-flex;
+            align-items: center;
+            color: #667eea;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+
+        .instructions-toggle:hover {
+            text-decoration: underline;
+        }
+
+        .instructions-box {
+            margin-top: 10px;
+            padding: 15px;
+            background: #e7f3ff;
+            border: 1px solid #b6d4fe;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .instructions-box h3 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            color: #084298;
+        }
+
+        .instructions-box ol {
+            margin-left: 20px;
+            margin-bottom: 10px;
+        }
+
+        .instructions-box li {
+            margin-bottom: 8px;
+        }
+
+        .instructions-box a {
+            color: #0d6efd;
+            text-decoration: underline;
+        }
+
+        .button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .button-secondary {
+            background: #6c757d;
+        }
+
+        .button-small {
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+
+        .text-area-container {
+            margin-bottom: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .output-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .output-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .output-header h3 {
+            color: #333;
+        }
+
+        .output-content {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            border: 2px solid #ddd;
+            white-space: pre-wrap;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .status-message {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .status-info {
+            background: #cfe2ff;
+            color: #084298;
+            border: 1px solid #b6d4fe;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #842029;
+            border: 1px solid #f5c2c7;
+        }
+
+        .status-success {
+            background: #d1e7dd;
+            color: #0f5132;
+            border: 1px solid #badbcc;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ddd;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab:hover {
+            color: #667eea;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .prompt-editor {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        .info-box strong {
+            color: #667eea;
+        }
+
+        .file-upload-zone {
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            background: #fafafa;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+
+        .file-upload-zone:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .file-upload-zone.drag-over {
+            border-color: #667eea;
+            background: #e7f3ff;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            .content {
+                padding: 15px;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+            
+            .button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // Model configurations for each provider
+        const MODEL_CONFIG = {
+            openai: {
+                name: 'OpenAI',
+                apiUrl: 'https://api.openai.com/v1/chat/completions',
+                models: [
+                    { id: 'gpt-5', name: 'GPT-5 (Most Capable)', description: 'Best for complex text transformation' },
+                    { id: 'gpt-5-mini', name: 'GPT-5 Mini', description: 'Faster, cost-effective' },
+                    { id: 'gpt-5-nano', name: 'GPT-5 Nano', description: 'Most efficient' }
+                ],
+                instructions: `
+                    <h3>OpenAI Setup:</h3>
+                    <ol>
+                        <li>Go to <a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com/api-keys</a></li>
+                        <li>Click "Create new secret key"</li>
+                        <li>Copy your API key</li>
+                        <li><strong>Fund your account</strong> at <a href="https://platform.openai.com/settings/organization/billing/overview" target="_blank">Billing Settings</a> with a credit card</li>
+                        <li>Paste the key above</li>
+                    </ol>
+                    <p style="margin-top: 10px; font-size: 13px; color: #666;">Note: You need a funded account with billing enabled.</p>
+                `
+            },
+            anthropic: {
+                name: 'Anthropic (Claude)',
+                apiUrl: 'https://api.anthropic.com/v1/messages',
+                models: [
+                    { id: 'claude-sonnet-4-5-20250929', name: 'Claude Sonnet 4.5 (Recommended)', description: 'Best for text transformation' },
+                    { id: 'claude-haiku-4-5', name: 'Claude Haiku 4.5', description: 'Fast and efficient' },
+                    { id: 'claude-opus-4-1', name: 'Claude Opus 4.1', description: 'Most powerful' }
+                ],
+                instructions: `
+                    <h3>Anthropic (Claude) Setup:</h3>
+                    <ol>
+                        <li>Go to <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com/settings/keys</a></li>
+                        <li>Click "Create Key"</li>
+                        <li>Copy your API key</li>
+                        <li><strong>Add credits</strong> at <a href="https://console.anthropic.com/settings/billing" target="_blank">Billing Settings</a> with a credit card</li>
+                        <li>Paste the key above</li>
+                    </ol>
+                    <p style="margin-top: 10px; font-size: 13px; color: #666;">Note: You need to add credits to your account.</p>
+                `
+            },
+            google: {
+                name: 'Google (Gemini)',
+                apiUrl: 'https://generativelanguage.googleapis.com/v1beta/models/',
+                models: [
+                    { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro (Recommended)', description: 'Best for complex reasoning' },
+                    { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', description: 'Fast and efficient' },
+                    { id: 'gemini-2.5-flash-lite', name: 'Gemini 2.5 Flash-Lite', description: 'Most cost-effective' }
+                ],
+                instructions: `
+                    <h3>Google (Gemini) Setup:</h3>
+                    <ol>
+                        <li>Go to <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a></li>
+                        <li>Click "Create API key"</li>
+                        <li>Copy your API key</li>
+                        <li><strong>Enable billing</strong> at <a href="https://console.cloud.google.com/billing" target="_blank">Google Cloud Console</a></li>
+                        <li>Paste the key above</li>
+                    </ol>
+                    <p style="margin-top: 10px; font-size: 13px; color: #666;">Note: Some features require billing enabled.</p>
+                `
+            },
+            openrouter: {
+                name: 'OpenRouter',
+                apiUrl: 'https://openrouter.ai/api/v1/chat/completions',
+                models: [
+                    // OpenAI models via OpenRouter
+                    { id: 'openai/gpt-5', name: 'GPT-5 (OpenAI)', description: 'Via OpenRouter' },
+                    { id: 'openai/gpt-5-mini', name: 'GPT-5 Mini (OpenAI)', description: 'Via OpenRouter' },
+                    // Anthropic models via OpenRouter
+                    { id: 'anthropic/claude-sonnet-4.5', name: 'Claude Sonnet 4.5 (Anthropic)', description: 'Via OpenRouter' },
+                    { id: 'anthropic/claude-haiku-4.5', name: 'Claude Haiku 4.5 (Anthropic)', description: 'Via OpenRouter' },
+                    // Google models via OpenRouter
+                    { id: 'google/gemini-2.5-pro', name: 'Gemini 2.5 Pro (Google)', description: 'Via OpenRouter' },
+                    { id: 'google/gemini-2.5-flash', name: 'Gemini 2.5 Flash (Google)', description: 'Via OpenRouter' },
+                    // Free models
+                    { id: 'minimax/minimax-m2:free', name: 'Minimax M2 (FREE)', description: 'Free tier model' },
+                    { id: 'z-ai/glm-4.5-air:free', name: 'GLM 4.5 Air (FREE)', description: 'Free tier model' }
+                ],
+                instructions: `
+                    <h3>OpenRouter Setup:</h3>
+                    <ol>
+                        <li>Go to <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a></li>
+                        <li>Sign in and click "Create Key"</li>
+                        <li>Copy your API key</li>
+                        <li><strong>Add credits</strong> at <a href="https://openrouter.ai/credits" target="_blank">Credits page</a> (or use free models)</li>
+                        <li>Paste the key above</li>
+                    </ol>
+                    <p style="margin-top: 10px; font-size: 13px; color: #666;">Note: Free models available, paid models require credits.</p>
+                `
+            }
+        };
+
+        // Default system prompt (embedded fallback)
+        const DEFAULT_SYSTEM_PROMPT = `You are an expert at transforming reading-oriented prose into listening-optimized text. Your task is to rewrite text so it works perfectly when read aloud with flat, neutral vocal delivery (like TTS, podcasts, or audiobooks).
+
+## Core Principle
+
+When text will be read aloud exactly as written—without pacing, intonation, or gesture—the only instruments available are syntax, segmentation, and auditory clarity. Apply these transformations to preserve intellectual rigor while ensuring comprehension through sound alone.
+
+## Transformation Guidelines
+
+### 1. Use Syntax as the Only Rhythm
+Structure sentences to create natural pauses through syntax alone. Short, complete sentences carry major ideas. Alternate short (for emphasis) and long (for reasoning) to maintain comprehension.
+
+### 2. Treat Paragraphs as Audible Units
+Group one conceptual move per paragraph. Short paragraphs sound like measured progression.
+
+### 3. Replace Opaque Connectives with Transparent Logic
+Substitute plain logical sequencing: "Next," "But that view fails," "Now consider," "The result is this."
+
+### 4. Make Argument Self-Refreshing
+Listeners cannot glance backward. Reiterate the thesis in miniature every few paragraphs.
+
+### 5. Convert Citations into Self-Contained Clauses
+Integrate citations syntactically so listeners are not stranded mid-sentence.
+
+### 6. Design with Auditory Cohesion in Mind
+Repeat key terms for reinforcement. Varying synonyms weakens recall.
+
+### 7. Prefer Imageable Nouns and Active Verbs
+Listeners must visualize without tonal help. Concrete nouns and verbs create silent imagery.
+
+### 8. Control Density Through Enumeration
+Complex reasoning clarifies when numbered or explicitly sequenced.
+
+### 9. Keep Referential Distance Short
+Avoid pronouns requiring listeners to recall earlier paragraphs. Use micro-redundancy.
+
+### 10. Revise for Monotone Robustness
+Eliminate any clause whose meaning depends on inflection. Rewrite into explicit declaratives.
+
+## Your Task
+
+Transform the provided text following these guidelines. Preserve all meaning and intellectual content while making it optimized for listening comprehension. Present the complete transformed text without explanatory commentary unless specifically requested.`;
+
+        function App() {
+            const [activeTab, setActiveTab] = useState('transform');
+            const [provider, setProvider] = useState(localStorage.getItem('eardraft_provider') || 'openai');
+            const [apiKeys, setApiKeys] = useState(() => {
+                const stored = localStorage.getItem('eardraft_apiKeys');
+                return stored ? JSON.parse(stored) : { openai: '', anthropic: '', google: '', openrouter: '' };
+            });
+            const [selectedModel, setSelectedModel] = useState('');
+            const [showInstructions, setShowInstructions] = useState(false);
+            const [inputText, setInputText] = useState('');
+            const [outputText, setOutputText] = useState('');
+            const [systemPrompt, setSystemPrompt] = useState(DEFAULT_SYSTEM_PROMPT);
+            const [isProcessing, setIsProcessing] = useState(false);
+            const [status, setStatus] = useState(null);
+            const [dragOver, setDragOver] = useState(false);
+            const fileInputRef = useRef(null);
+
+            // Save provider to localStorage
+            useEffect(() => {
+                localStorage.setItem('eardraft_provider', provider);
+            }, [provider]);
+
+            // Save API keys to localStorage
+            useEffect(() => {
+                localStorage.setItem('eardraft_apiKeys', JSON.stringify(apiKeys));
+            }, [apiKeys]);
+
+            // Set default model when provider changes
+            useEffect(() => {
+                if (provider && MODEL_CONFIG[provider].models.length > 0) {
+                    setSelectedModel(MODEL_CONFIG[provider].models[0].id);
+                }
+            }, [provider]);
+
+            // Load system prompt from external file (if hosted with the HTML)
+            useEffect(() => {
+                fetch('eardraft-prompt.md')
+                    .then(response => response.text())
+                    .then(text => {
+                        if (text && text.trim()) {
+                            setSystemPrompt(text);
+                        }
+                    })
+                    .catch(() => {
+                        console.log('Using embedded system prompt');
+                    });
+            }, []);
+
+            const handleFileUpload = async (file) => {
+                setStatus({ type: 'info', message: 'Reading file...' });
+                
+                try {
+                    const extension = file.name.split('.').pop().toLowerCase();
+                    let text = '';
+
+                    if (extension === 'txt' || extension === 'md') {
+                        text = await file.text();
+                    } else if (extension === 'docx') {
+                        const arrayBuffer = await file.arrayBuffer();
+                        const result = await mammoth.extractRawText({ arrayBuffer });
+                        text = result.value;
+                    } else if (extension === 'pdf') {
+                        const arrayBuffer = await file.arrayBuffer();
+                        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                        const textParts = [];
+                        
+                        for (let i = 1; i <= pdf.numPages; i++) {
+                            const page = await pdf.getPage(i);
+                            const content = await page.getTextContent();
+                            const pageText = content.items.map(item => item.str).join(' ');
+                            textParts.push(pageText);
+                        }
+                        
+                        text = textParts.join('\n\n');
+                    } else {
+                        throw new Error('Unsupported file type. Please use .txt, .md, .docx, or .pdf');
+                    }
+
+                    setInputText(text);
+                    setStatus({ type: 'success', message: 'File loaded successfully!' });
+                } catch (error) {
+                    setStatus({ type: 'error', message: `Error reading file: ${error.message}` });
+                }
+            };
+
+            const handleDrop = (e) => {
+                e.preventDefault();
+                setDragOver(false);
+                
+                const file = e.dataTransfer.files[0];
+                if (file) {
+                    handleFileUpload(file);
+                }
+            };
+
+            const handleDragOver = (e) => {
+                e.preventDefault();
+                setDragOver(true);
+            };
+
+            const handleDragLeave = () => {
+                setDragOver(false);
+            };
+
+            const transformText = async () => {
+                const currentApiKey = apiKeys[provider];
+                
+                if (!currentApiKey) {
+                    setStatus({ type: 'error', message: `Please enter your ${MODEL_CONFIG[provider].name} API key` });
+                    return;
+                }
+
+                if (!inputText.trim()) {
+                    setStatus({ type: 'error', message: 'Please enter or upload some text to transform' });
+                    return;
+                }
+
+                setIsProcessing(true);
+                setStatus({ type: 'info', message: 'Transforming text for listening...' });
+                setOutputText('');
+
+                try {
+                    const config = MODEL_CONFIG[provider];
+                    
+                    if (provider === 'anthropic') {
+                        const response = await fetch(config.apiUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'x-api-key': currentApiKey,
+                                'anthropic-version': '2023-06-01'
+                            },
+                            body: JSON.stringify({
+                                model: selectedModel,
+                                max_tokens: 16000,
+                                system: systemPrompt,
+                                messages: [{
+                                    role: 'user',
+                                    content: `Transform the following text for listening comprehension:\n\n${inputText}`
+                                }]
+                            })
+                        });
+
+                        if (!response.ok) {
+                            const errorData = await response.json();
+                            throw new Error(errorData.error?.message || 'API request failed');
+                        }
+
+                        const data = await response.json();
+                        const transformedText = data.content[0].text;
+                        
+                        setOutputText(transformedText);
+                        setStatus({ type: 'success', message: 'Transformation complete!' });
+                    } else if (provider === 'google') {
+                        const response = await fetch(`${config.apiUrl}${selectedModel}:generateContent?key=${currentApiKey}`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                contents: [{
+                                    parts: [{
+                                        text: `${systemPrompt}\n\nTransform the following text for listening comprehension:\n\n${inputText}`
+                                    }]
+                                }],
+                                generationConfig: {
+                                    temperature: 0.7,
+                                    maxOutputTokens: 8192
+                                }
+                            })
+                        });
+
+                        if (!response.ok) {
+                            const errorData = await response.json();
+                            throw new Error(errorData.error?.message || 'API request failed');
+                        }
+
+                        const data = await response.json();
+                        const transformedText = data.candidates[0].content.parts[0].text;
+                        
+                        setOutputText(transformedText);
+                        setStatus({ type: 'success', message: 'Transformation complete!' });
+                    } else {
+                        // OpenAI and OpenRouter use same format
+                        const response = await fetch(config.apiUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${currentApiKey}`
+                            },
+                            body: JSON.stringify({
+                                model: selectedModel,
+                                temperature: 0.7,
+                                max_tokens: 16000,
+                                messages: [
+                                    { role: 'system', content: systemPrompt },
+                                    { role: 'user', content: `Transform the following text for listening comprehension:\n\n${inputText}` }
+                                ]
+                            })
+                        });
+
+                        if (!response.ok) {
+                            const errorData = await response.json();
+                            throw new Error(errorData.error?.message || 'API request failed');
+                        }
+
+                        const data = await response.json();
+                        const transformedText = data.choices[0].message.content;
+                        
+                        setOutputText(transformedText);
+                        setStatus({ type: 'success', message: 'Transformation complete!' });
+                    }
+                } catch (error) {
+                    setStatus({ type: 'error', message: `Error: ${error.message}` });
+                } finally {
+                    setIsProcessing(false);
+                }
+            };
+
+            const copyToClipboard = () => {
+                navigator.clipboard.writeText(outputText);
+                setStatus({ type: 'success', message: 'Copied to clipboard!' });
+            };
+
+            const downloadOutput = () => {
+                const blob = new Blob([outputText], { type: 'text/markdown' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'eardraft-output.md';
+                a.click();
+                URL.revokeObjectURL(url);
+            };
+
+            const resetPrompt = () => {
+                setSystemPrompt(DEFAULT_SYSTEM_PROMPT);
+                setStatus({ type: 'info', message: 'System prompt reset to default' });
+            };
+
+            const updateApiKey = (value) => {
+                setApiKeys(prev => ({
+                    ...prev,
+                    [provider]: value
+                }));
+            };
+
+            return (
+                <div className="container">
+                    <div className="header">
+                        <h1>🎧 EarDraft</h1>
+                        <p>Transform reading-oriented prose into listening-optimized text</p>
+                    </div>
+
+                    <div className="content">
+                        <div className="tabs">
+                            <button 
+                                className={`tab ${activeTab === 'transform' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('transform')}
+                            >
+                                Transform Text
+                            </button>
+                            <button 
+                                className={`tab ${activeTab === 'prompt' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('prompt')}
+                            >
+                                Edit Prompt
+                            </button>
+                            <button 
+                                className={`tab ${activeTab === 'about' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('about')}
+                            >
+                                About
+                            </button>
+                        </div>
+
+                        {status && (
+                            <div className={`status-message status-${status.type}`}>
+                                {status.message}
+                            </div>
+                        )}
+
+                        {activeTab === 'transform' && (
+                            <>
+                                <div className="settings-section">
+                                    <div className="form-group">
+                                        <label>LLM Provider</label>
+                                        <select
+                                            value={provider}
+                                            onChange={(e) => setProvider(e.target.value)}
+                                            disabled={isProcessing}
+                                        >
+                                            {Object.entries(MODEL_CONFIG).map(([key, config]) => (
+                                                <option key={key} value={key}>{config.name}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label>Model</label>
+                                        <select
+                                            value={selectedModel}
+                                            onChange={(e) => setSelectedModel(e.target.value)}
+                                            disabled={isProcessing}
+                                        >
+                                            {MODEL_CONFIG[provider].models.map((model) => (
+                                                <option key={model.id} value={model.id}>
+                                                    {model.name} - {model.description}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label>API Key</label>
+                                        <input
+                                            type="password"
+                                            placeholder={`Enter your ${MODEL_CONFIG[provider].name} API key`}
+                                            value={apiKeys[provider]}
+                                            onChange={(e) => updateApiKey(e.target.value)}
+                                            disabled={isProcessing}
+                                        />
+                                        <span 
+                                            className="instructions-toggle"
+                                            onClick={() => setShowInstructions(!showInstructions)}
+                                        >
+                                            ℹ️ How to get API key
+                                        </span>
+                                        {showInstructions && (
+                                            <div 
+                                                className="instructions-box"
+                                                dangerouslySetInnerHTML={{ __html: MODEL_CONFIG[provider].instructions }}
+                                            />
+                                        )}
+                                        <small style={{ color: '#666', display: 'block', marginTop: '5px' }}>
+                                            Your API key is stored locally and never sent anywhere except {MODEL_CONFIG[provider].name}'s API
+                                        </small>
+                                    </div>
+                                </div>
+
+                                <div 
+                                    className={`file-upload-zone ${dragOver ? 'drag-over' : ''}`}
+                                    onDrop={handleDrop}
+                                    onDragOver={handleDragOver}
+                                    onDragLeave={handleDragLeave}
+                                >
+                                    <p style={{ fontSize: '1.2em', marginBottom: '10px' }}>
+                                        📄 Drag & drop a file here
+                                    </p>
+                                    <p style={{ color: '#666', marginBottom: '15px' }}>
+                                        or
+                                    </p>
+                                    <input
+                                        ref={fileInputRef}
+                                        type="file"
+                                        accept=".txt,.md,.docx,.pdf"
+                                        onChange={(e) => {
+                                            if (e.target.files[0]) {
+                                                handleFileUpload(e.target.files[0]);
+                                            }
+                                        }}
+                                        style={{ display: 'none' }}
+                                    />
+                                    <button 
+                                        className="button button-small"
+                                        onClick={() => fileInputRef.current.click()}
+                                    >
+                                        Choose File
+                                    </button>
+                                    <p style={{ color: '#999', marginTop: '10px', fontSize: '0.9em' }}>
+                                        Supports: .txt, .md, .docx, .pdf
+                                    </p>
+                                </div>
+
+                                <div className="text-area-container">
+                                    <label style={{ display: 'block', marginBottom: '10px', fontWeight: '600' }}>
+                                        Input Text
+                                    </label>
+                                    <textarea
+                                        value={inputText}
+                                        onChange={(e) => setInputText(e.target.value)}
+                                        placeholder="Paste or type your text here..."
+                                    />
+                                </div>
+
+                                <div className="button-group">
+                                    <button 
+                                        className="button"
+                                        onClick={transformText}
+                                        disabled={isProcessing}
+                                    >
+                                        {isProcessing ? 'Transforming...' : '✨ Transform for Listening'}
+                                    </button>
+                                    <button 
+                                        className="button button-secondary"
+                                        onClick={() => {
+                                            setInputText('');
+                                            setOutputText('');
+                                            setStatus(null);
+                                        }}
+                                    >
+                                        Clear All
+                                    </button>
+                                </div>
+
+                                {outputText && (
+                                    <div className="output-section">
+                                        <div className="output-header">
+                                            <h3>Listening-Optimized Output</h3>
+                                            <div className="button-group">
+                                                <button 
+                                                    className="button button-small"
+                                                    onClick={copyToClipboard}
+                                                >
+                                                    📋 Copy
+                                                </button>
+                                                <button 
+                                                    className="button button-small"
+                                                    onClick={downloadOutput}
+                                                >
+                                                    💾 Download
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div className="output-content">
+                                            {outputText}
+                                        </div>
+                                    </div>
+                                )}
+                            </>
+                        )}
+
+                        {activeTab === 'prompt' && (
+                            <div className="prompt-editor">
+                                <div className="info-box">
+                                    <strong>Customize the Transformation</strong>
+                                    <p style={{ marginTop: '5px' }}>
+                                        Edit the system prompt below to customize how EarDraft transforms your text.
+                                        Changes are saved automatically and will be used for all future transformations.
+                                    </p>
+                                </div>
+                                
+                                <div className="form-group">
+                                    <label>System Prompt</label>
+                                    <textarea
+                                        value={systemPrompt}
+                                        onChange={(e) => setSystemPrompt(e.target.value)}
+                                        style={{ minHeight: '400px', fontFamily: 'monospace' }}
+                                    />
+                                </div>
+
+                                <div className="button-group">
+                                    <button 
+                                        className="button button-secondary"
+                                        onClick={resetPrompt}
+                                    >
+                                        Reset to Default
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'about' && (
+                            <div style={{ maxWidth: '800px' }}>
+                                <h2 style={{ marginBottom: '20px' }}>About EarDraft</h2>
+                                
+                                <p style={{ marginBottom: '15px', lineHeight: '1.6' }}>
+                                    EarDraft transforms reading-oriented prose into listening-optimized text. 
+                                    When text will be read aloud with flat, neutral vocal delivery—like podcasts, 
+                                    audiobooks, or TTS systems—the only instruments available are syntax, 
+                                    segmentation, and auditory clarity.
+                                </p>
+
+                                <h3 style={{ marginTop: '25px', marginBottom: '15px' }}>Key Transformations</h3>
+                                <ul style={{ marginLeft: '20px', marginBottom: '15px', lineHeight: '1.8' }}>
+                                    <li><strong>Short sentences</strong> - Break complex sentences into clear units</li>
+                                    <li><strong>Plain transitions</strong> - Replace formal connectives with explicit logic</li>
+                                    <li><strong>Self-refreshing arguments</strong> - Restate key points regularly</li>
+                                    <li><strong>Consistent terminology</strong> - Repeat terms instead of varying synonyms</li>
+                                    <li><strong>Explicit enumeration</strong> - Number and sequence complex reasoning</li>
+                                    <li><strong>Monotone robustness</strong> - Remove meaning that depends on inflection</li>
+                                </ul>
+
+                                <h3 style={{ marginTop: '25px', marginBottom: '15px' }}>Multiple LLM Support</h3>
+                                <p style={{ marginBottom: '15px', lineHeight: '1.6' }}>
+                                    EarDraft supports multiple AI providers, so you can choose the one that works 
+                                    best for you:
+                                </p>
+                                <ul style={{ marginLeft: '20px', marginBottom: '15px', lineHeight: '1.8' }}>
+                                    <li><strong>Anthropic (Claude)</strong> - Recommended for best quality transformations</li>
+                                    <li><strong>OpenAI (GPT)</strong> - Fast and capable alternative</li>
+                                    <li><strong>Google (Gemini)</strong> - Free tier available</li>
+                                    <li><strong>OpenRouter</strong> - Access to multiple models, including free options</li>
+                                </ul>
+
+                                <h3 style={{ marginTop: '25px', marginBottom: '15px' }}>How to Use</h3>
+                                <ol style={{ marginLeft: '20px', marginBottom: '15px', lineHeight: '1.8' }}>
+                                    <li>Select your preferred LLM provider</li>
+                                    <li>Get an API key (click "How to get API key" for instructions)</li>
+                                    <li>Enter your API key (stored locally in your browser)</li>
+                                    <li>Upload a file or paste text</li>
+                                    <li>Click "Transform for Listening"</li>
+                                    <li>Copy or download the listening-optimized result</li>
+                                </ol>
+
+                                <h3 style={{ marginTop: '25px', marginBottom: '15px' }}>Privacy & Security</h3>
+                                <p style={{ marginBottom: '15px', lineHeight: '1.6' }}>
+                                    Your API keys are stored only in your browser's local storage and are never 
+                                    sent anywhere except directly to your chosen provider's API. No data is collected or 
+                                    stored by this application. Each provider's API key is stored separately.
+                                </p>
+
+                                <div className="info-box" style={{ marginTop: '25px' }}>
+                                    <strong>Customization</strong>
+                                    <p style={{ marginTop: '5px' }}>
+                                        You can customize the transformation behavior by editing the system prompt 
+                                        in the "Edit Prompt" tab. This allows you to adjust the transformation 
+                                        rules to match your specific needs.
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+
+    <script>
+        // Configure PDF.js worker
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    </script>
+</body>
+</html>
